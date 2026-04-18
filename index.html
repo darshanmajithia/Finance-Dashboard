@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Garments Co. — Finance Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --blue:#1A56DB;
+    --green:#0D9E6A;
+    --amber:#D97706;
+    --red:#DC2626;
+    --purple:#7C3AED;
+    --bg:#F7F9FC;
+    --panel:#FFFFFF;
+    --border:#E5E9F0;
+    --text:#1F2937;
+    --muted:#6B7280;
+    --soft:#F3F4F6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    font-size:13px;
+    display:flex;
+    min-height:100vh;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:200px;
+    background:#fff;
+    border-right:1px solid var(--border);
+    padding:18px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    position:sticky;top:0;height:100vh;
+  }
+  .brand{
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:.3px;
+    margin-bottom:22px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .brand-dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--blue),var(--purple))}
+  .nav-section{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:14px 6px 6px}
+  .nav-item{
+    padding:8px 10px;border-radius:7px;color:#374151;cursor:pointer;
+    display:flex;align-items:center;gap:9px;font-size:12.5px;
+  }
+  .nav-item:hover{background:var(--soft)}
+  .nav-item.active{background:#EEF2FF;color:var(--blue);font-weight:600}
+  .nav-item .ico{width:14px;height:14px;border-radius:3px;background:#D1D5DB}
+  .nav-item.active .ico{background:var(--blue)}
+  .avatar{
+    margin-top:auto;display:flex;align-items:center;gap:9px;padding:10px;
+    border-top:1px solid var(--border);
+  }
+  .avatar-circle{
+    width:32px;height:32px;border-radius:50%;
+    background:linear-gradient(135deg,var(--blue),var(--green));
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:12px;
+  }
+  .avatar-info span{display:block}
+  .avatar-info .name{font-size:12px;font-weight:600}
+  .avatar-info .role{font-size:10.5px;color:var(--muted)}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{
+    background:#fff;border-bottom:1px solid var(--border);
+    padding:12px 24px;display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:5;
+  }
+  .topbar h1{font-size:16px;font-weight:700}
+  .topbar h1 small{font-weight:500;color:var(--muted);font-size:12px;margin-left:8px}
+  .tabs{display:flex;gap:4px;background:var(--soft);padding:3px;border-radius:8px}
+  .tab{
+    padding:5px 14px;font-size:12px;border-radius:6px;cursor:pointer;color:#4B5563;
+  }
+  .tab.active{background:#fff;color:var(--blue);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .top-actions{display:flex;gap:8px;align-items:center}
+  .btn{
+    padding:6px 12px;border:1px solid var(--border);background:#fff;border-radius:7px;
+    font-size:12px;cursor:pointer;color:#374151;
+  }
+  .btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  .content{padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+
+  /* ---------- KPI Cards ---------- */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .kpi{
+    background:#fff;border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;position:relative;overflow:hidden;
+  }
+  .kpi::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--blue);
+  }
+  .kpi.green::before{background:var(--green)}
+  .kpi.amber::before{background:var(--amber)}
+  .kpi.purple::before{background:var(--purple)}
+  .kpi .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .kpi .value{font-size:22px;font-weight:700;margin-top:6px}
+  .kpi .delta{font-size:11.5px;margin-top:4px;display:flex;align-items:center;gap:4px}
+  .delta.up{color:var(--green)}
+  .delta.down{color:var(--red)}
+  .delta.flat{color:var(--muted)}
+
+  /* ---------- Alerts ---------- */
+  .alerts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .alert{
+    background:#fff;border:1px solid var(--border);border-radius:10px;
+    padding:12px 14px;display:flex;gap:10px;align-items:flex-start;
+  }
+  .alert .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+  .alert.warn .dot{background:var(--amber)}
+  .alert.danger .dot{background:var(--red)}
+  .alert.info .dot{background:var(--blue)}
+  .alert .title{font-size:12.5px;font-weight:600;margin-bottom:2px}
+  .alert .desc{font-size:11.5px;color:var(--muted);line-height:1.45}
+
+  /* ---------- Panels ---------- */
+  .row{display:grid;gap:14px}
+  .row-2{grid-template-columns:1.4fr 1fr}
+  .row-3{grid-template-columns:1fr 1fr 1fr}
+  .panel{
+    background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;
+  }
+  .panel h3{font-size:13px;font-weight:600;margin-bottom:2px}
+  .panel .sub{font-size:11px;color:var(--muted);margin-bottom:10px}
+  .chart-wrap{position:relative;height:240px}
+  .chart-wrap.sm{height:200px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11px;color:#374151}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  /* ---------- Tables ---------- */
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{
+    text-align:left;font-weight:600;color:var(--muted);font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.6px;padding:8px 10px;
+    border-bottom:1px solid var(--border);
+  }
+  td{padding:9px 10px;border-bottom:1px solid #F3F4F6}
+  tr:last-child td{border-bottom:none}
+  .badge{
+    padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:600;
+    display:inline-block;
+  }
+  .badge.green{background:#D1FAE5;color:#065F46}
+  .badge.red{background:#FEE2E2;color:#991B1B}
+  .badge.amber{background:#FEF3C7;color:#92400E}
+  .badge.blue{background:#DBEAFE;color:#1E40AF}
+  .progress{
+    background:#F3F4F6;border-radius:6px;height:6px;overflow:hidden;width:100px;
+    display:inline-block;vertical-align:middle;
+  }
+  .progress > div{height:100%;border-radius:6px}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+</style>
+</head>
+<body>
+
+<!-- ===== Sidebar ===== -->
+<aside class="sidebar">
+  <div class="brand"><div class="brand-dot"></div>Garments Co.</div>
+
+  <div class="nav-section">Overview</div>
+  <div class="nav-item active"><span class="ico"></span>Dashboard</div>
+  <div class="nav-item"><span class="ico"></span>Stores</div>
+
+  <div class="nav-section">Finance</div>
+  <div class="nav-item"><span class="ico"></span>Sales</div>
+  <div class="nav-item"><span class="ico"></span>COGS & GP</div>
+  <div class="nav-item"><span class="ico"></span>Expenses</div>
+  <div class="nav-item"><span class="ico"></span>Cash Flow</div>
+
+  <div class="nav-section">Operations</div>
+  <div class="nav-item"><span class="ico"></span>SKU Mix</div>
+  <div class="nav-item"><span class="ico"></span>Inventory</div>
+  <div class="nav-item"><span class="ico"></span>Reports</div>
+
+  <div class="avatar">
+    <div class="avatar-circle">DM</div>
+    <div class="avatar-info">
+      <span class="name">CA Darshan M.</span>
+      <span class="role">Finance Partner</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== Main ===== -->
+<div class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <h1>Finance Overview <small>Dubai &amp; Sharjah · All SKUs</small></h1>
+    <div class="tabs">
+      <div class="tab">WTD</div>
+      <div class="tab active">MTD</div>
+      <div class="tab">QTD</div>
+      <div class="tab">YTD</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn">Export</button>
+      <button class="btn primary">+ New Entry</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== KPI Strip ===== -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Revenue (MTD)</div>
+        <div class="value">AED 412,500</div>
+        <div class="delta up">▲ 8.4% vs last month</div>
+      </div>
+      <div class="kpi green">
+        <div class="label">Gross Profit</div>
+        <div class="value">AED 123,750</div>
+        <div class="delta up">▲ GP 30.0% (on target)</div>
+      </div>
+      <div class="kpi amber">
+        <div class="label">Units Sold</div>
+        <div class="value">7,420</div>
+        <div class="delta up">▲ 5.9% vs last month</div>
+      </div>
+      <div class="kpi purple">
+        <div class="label">Avg. Selling Price</div>
+        <div class="value">AED 55.6</div>
+        <div class="delta flat">▬ Stable (mix-driven)</div>
+      </div>
+    </div>
+
+    <!-- ===== Alerts ===== -->
+    <div class="alerts">
+      <div class="alert warn">
+        <div class="dot"></div>
+        <div>
+          <div class="title">Sharjah Women's Nightwear — Slow Moving</div>
+          <div class="desc">Stock cover at 94 days vs 45-day target. Suggest promo or rebalance to Dubai.</div>
+        </div>
+      </div>
+      <div class="alert danger">
+        <div class="dot"></div>
+        <div>
+          <div class="title">Kids Girls Frocks — Stock-out Risk (Dubai)</div>
+          <div class="desc">3 SKUs &lt; 7 days cover. Fast-moving; reorder PO needed this week.</div>
+        </div>
+      </div>
+      <div class="alert info">
+        <div class="dot"></div>
+        <div>
+          <div class="title">Men's Shirts driving 33% of revenue</div>
+          <div class="desc">Highest-ASP category. Consider shelf-space expansion in Sharjah.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Row 1: Revenue trend + Location split ===== -->
+    <div class="row row-2">
+      <div class="panel">
+        <h3>Revenue &amp; Gross Profit — Last 6 Months</h3>
+        <div class="sub">AED, monthly. GP held at 30% policy.</div>
+        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--blue)"></i>Revenue</span>
+          <span><i style="background:var(--green)"></i>Gross Profit</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Revenue by Location</h3>
+        <div class="sub">Dubai vs Sharjah split, MTD</div>
+        <div class="chart-wrap"><canvas id="locChart"></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--blue)"></i>Dubai (62%)</span>
+          <span><i style="background:var(--amber)"></i>Sharjah (38%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Row 2: SKU Mix + Category GP ===== -->
+    <div class="row row-2">
+      <div class="panel">
+        <h3>Revenue by Category (SKU Mix)</h3>
+        <div class="sub">MTD contribution, AED</div>
+        <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--blue)"></i>Men's Shirts &amp; Trousers</span>
+          <span><i style="background:var(--green)"></i>Kids Boys (T-shirts &amp; Pants)</span>
+          <span><i style="background:var(--purple)"></i>Kids Girls (Frocks)</span>
+          <span><i style="background:var(--amber)"></i>Women's Nightwear</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Units vs Revenue by Category</h3>
+        <div class="sub">Who drives volume vs who drives value</div>
+        <div class="chart-wrap"><canvas id="mixChart"></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--blue)"></i>Units Sold</span>
+          <span><i style="background:var(--green)"></i>Revenue (AED)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Row 3: Category table ===== -->
+    <div class="panel">
+      <h3>Category P&amp;L — Month to Date</h3>
+      <div class="sub">Revenue, COGS, and Gross Profit by SKU group</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Segment</th>
+            <th class="num">Units</th>
+            <th class="num">ASP (AED)</th>
+            <th class="num">Revenue (AED)</th>
+            <th class="num">COGS (AED)</th>
+            <th class="num">GP (AED)</th>
+            <th>GP %</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Men's Shirts &amp; Trousers</b></td>
+            <td>Adult</td>
+            <td class="num">1,365</td>
+            <td class="num">100</td>
+            <td class="num">136,500</td>
+            <td class="num">95,550</td>
+            <td class="num"><b>40,950</b></td>
+            <td>
+              <span class="progress"><div style="width:100%;background:var(--green)"></div></span>
+              30.0%
+            </td>
+            <td><span class="badge green">On Target</span></td>
+          </tr>
+          <tr>
+            <td><b>Kids Boys — T-Shirts &amp; Pants</b></td>
+            <td>Kids</td>
+            <td class="num">2,640</td>
+            <td class="num">45</td>
+            <td class="num">118,800</td>
+            <td class="num">83,160</td>
+            <td class="num"><b>35,640</b></td>
+            <td>
+              <span class="progress"><div style="width:100%;background:var(--green)"></div></span>
+              30.0%
+            </td>
+            <td><span class="badge blue">Volume Leader</span></td>
+          </tr>
+          <tr>
+            <td><b>Kids Girls — Frocks</b></td>
+            <td>Kids</td>
+            <td class="num">1,800</td>
+            <td class="num">45</td>
+            <td class="num">81,000</td>
+            <td class="num">56,700</td>
+            <td class="num"><b>24,300</b></td>
+            <td>
+              <span class="progress"><div style="width:100%;background:var(--green)"></div></span>
+              30.0%
+            </td>
+            <td><span class="badge amber">Stock-out Risk</span></td>
+          </tr>
+          <tr>
+            <td><b>Women's Nightwear</b></td>
+            <td>Adult</td>
+            <td class="num">1,615</td>
+            <td class="num">35</td>
+            <td class="num">56,525</td>
+            <td class="num">39,568</td>
+            <td class="num"><b>16,957</b></td>
+            <td>
+              <span class="progress"><div style="width:100%;background:var(--green)"></div></span>
+              30.0%
+            </td>
+            <td><span class="badge red">Slow Moving</span></td>
+          </tr>
+          <tr style="background:#FAFBFD">
+            <td colspan="2"><b>TOTAL</b></td>
+            <td class="num"><b>7,420</b></td>
+            <td class="num"><b>55.6</b></td>
+            <td class="num"><b>412,825</b></td>
+            <td class="num"><b>288,978</b></td>
+            <td class="num"><b>123,847</b></td>
+            <td><b>30.0%</b></td>
+            <td><span class="badge green">Healthy</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ===== Row 4: Store performance + Top SKUs ===== -->
+    <div class="row row-2">
+      <div class="panel">
+        <h3>Store Performance</h3>
+        <div class="sub">Dubai vs Sharjah — MTD vs Target</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Store</th>
+              <th class="num">Revenue</th>
+              <th class="num">Target</th>
+              <th>Achievement</th>
+              <th class="num">GP</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Dubai</b></td>
+              <td class="num">255,750</td>
+              <td class="num">240,000</td>
+              <td>
+                <span class="progress"><div style="width:100%;background:var(--green)"></div></span>
+                107%
+              </td>
+              <td class="num">76,725</td>
+              <td><span class="badge green">Above Target</span></td>
+            </tr>
+            <tr>
+              <td><b>Sharjah</b></td>
+              <td class="num">157,075</td>
+              <td class="num">180,000</td>
+              <td>
+                <span class="progress"><div style="width:87%;background:var(--amber)"></div></span>
+                87%
+              </td>
+              <td class="num">47,122</td>
+              <td><span class="badge amber">Below Target</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>Top Performing SKUs</h3>
+        <div class="sub">By revenue contribution, MTD</div>
+        <table>
+          <thead>
+            <tr>
+              <th>SKU Group</th>
+              <th class="num">Revenue</th>
+              <th>% of Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Men's Shirts</td>
+              <td class="num">78,000</td>
+              <td>
+                <span class="progress"><div style="width:100%;background:var(--blue)"></div></span>
+                19%
+              </td>
+            </tr>
+            <tr>
+              <td>Men's Trousers</td>
+              <td class="num">58,500</td>
+              <td>
+                <span class="progress"><div style="width:75%;background:var(--blue)"></div></span>
+                14%
+              </td>
+            </tr>
+            <tr>
+              <td>Boys T-Shirts</td>
+              <td class="num">66,000</td>
+              <td>
+                <span class="progress"><div style="width:85%;background:var(--green)"></div></span>
+                16%
+              </td>
+            </tr>
+            <tr>
+              <td>Boys Pants</td>
+              <td class="num">52,800</td>
+              <td>
+                <span class="progress"><div style="width:68%;background:var(--green)"></div></span>
+                13%
+              </td>
+            </tr>
+            <tr>
+              <td>Girls Frocks</td>
+              <td class="num">81,000</td>
+              <td>
+                <span class="progress"><div style="width:100%;background:var(--purple)"></div></span>
+                20%
+              </td>
+            </tr>
+            <tr>
+              <td>Women's Nightwear</td>
+              <td class="num">56,525</td>
+              <td>
+                <span class="progress"><div style="width:72%;background:var(--amber)"></div></span>
+                14%
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  Chart.defaults.font.family = "-apple-system,Segoe UI,Roboto,sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = "#6B7280";
+
+  const blue="#1A56DB", green="#0D9E6A", amber="#D97706", red="#DC2626", purple="#7C3AED";
+
+  // 1) Trend
+  new Chart(document.getElementById('trendChart'), {
+    type:'bar',
+    data:{
+      labels:['Nov','Dec','Jan','Feb','Mar','Apr'],
+      datasets:[
+        {type:'bar',label:'Revenue',data:[325000,362000,348000,375000,380500,412500],
+         backgroundColor:blue,borderRadius:6,barThickness:24},
+        {type:'line',label:'Gross Profit',data:[97500,108600,104400,112500,114150,123750],
+         borderColor:green,backgroundColor:green,tension:.35,borderWidth:2,
+         pointRadius:4,pointBackgroundColor:green}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{grid:{color:'#F3F4F6'},ticks:{callback:v=>(v/1000)+'k'}},
+        x:{grid:{display:false}}
+      }
+    }
+  });
+
+  // 2) Location split
+  new Chart(document.getElementById('locChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Dubai','Sharjah'],
+      datasets:[{data:[255750,157075],backgroundColor:[blue,amber],borderWidth:0}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{legend:{display:false}}
+    }
+  });
+
+  // 3) Category doughnut
+  new Chart(document.getElementById('catChart'), {
+    type:'doughnut',
+    data:{
+      labels:["Men's","Kids Boys","Kids Girls","Women's NW"],
+      datasets:[{data:[136500,118800,81000,56525],
+        backgroundColor:[blue,green,purple,amber],borderWidth:0}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{display:false}}
+    }
+  });
+
+  // 4) Units vs Revenue
+  new Chart(document.getElementById('mixChart'), {
+    type:'bar',
+    data:{
+      labels:["Men's","Kids Boys","Kids Girls","Women's NW"],
+      datasets:[
+        {label:'Units',data:[1365,2640,1800,1615],backgroundColor:blue,borderRadius:5,barThickness:22,yAxisID:'y'},
+        {label:'Revenue',data:[136500,118800,81000,56525],backgroundColor:green,borderRadius:5,barThickness:22,yAxisID:'y1'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{position:'left',grid:{color:'#F3F4F6'},title:{display:true,text:'Units'}},
+        y1:{position:'right',grid:{display:false},title:{display:true,text:'AED'},
+            ticks:{callback:v=>(v/1000)+'k'}},
+        x:{grid:{display:false}}
+      }
+    }
+  });
+</script>
+
+</body>
+</html>
